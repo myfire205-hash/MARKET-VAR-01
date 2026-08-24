@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MARKET SOUND VAR01 FIX</title>
+<style>
+body{font-family:Arial;background:#121212;color:#fff;padding:20px}
+.container{max-width:900px;margin:auto;background:#1e1e1e;padding:20px;border-radius:12px}
+.hidden{display:none}
+.card{background:#2a2a2a;padding:12px;border-radius:10px;margin:10px 0}
+input,textarea,button{width:100%;padding:10px;margin:5px 0;background:#333;color:#fff;border:1px solid #555}
+button{cursor:pointer}
+img{max-width:100%;max-height:220px;border-radius:8px}
+table{width:100%;border-collapse:collapse}
+td,th{border:1px solid #555;padding:6px}
+
+.menu-btn{position:absolute;top:15px;right:15px;width:auto;padding:8px 12px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7)}
+.modal-content{background:#1e1e1e;color:#0f0;max-width:700px;margin:50px auto;padding:20px;border-radius:10px;font-family:monospace}
+</style>
+
+</head>
+<body>
+
+<div id="loginPage" class="container">
+<h2>MARKET SOUND VAR01</h2>
+<div id="roleSelect">
+<button onclick="showAdminLogin()">Login Admin</button>
+<button onclick="showUserLogin()">Login User</button>
+</div>
+
+<div id="adminLogin" class="hidden">
+<input id="user" placeholder="Username">
+<input id="pass" type="password" placeholder="Password">
+<button onclick="login()">Masuk Admin</button>
+</div>
+
+<div id="userLogin" class="hidden">
+<input id="user2" placeholder="Username User">
+<input id="pass2" type="password" placeholder="Password User">
+<button onclick="loginUserOnly()">Masuk User</button>
+</div>
+</div>
+
+<div id="adminPage" class="container hidden">
+<div style="position:relative">
+<h2>Panel Admin</h2>
+<button class="menu-btn" onclick="openDB()">☰ Menu</button>
+</div>
+<button onclick="tambahProduk()">+ Tambah Produk</button>
+<div id="produkAdmin"></div>
+
+<h3>Riwayat Login</h3>
+<table>
+<thead><tr><th>ID User</th><th>Waktu</th><th>Tipe</th></tr></thead>
+<tbody id="logTable"></tbody>
+</table>
+
+<button onclick="logout()">Keluar</button>
+</div>
+
+<div id="userPage" class="container hidden">
+<div style="position:relative">
+<h2>Daftar Produk</h2>
+<button class="menu-btn" onclick="openUserInfo()">☰ Menu</button>
+</div>
+<div id="produkUser"></div>
+<button onclick="logout()">Keluar</button>
+</div>
+
+
+<div id="dbModal" class="modal">
+<div class="modal-content">
+<h3>DATABASE / CONSOLE VAR 01</h3>
+<p><b>Tim Pembuat:</b> VAR 01</p>
+<p><b>Versi:</b> 1.0 Admin Edition</p>
+<p><b>Database Produk:</b> Tersimpan di LocalStorage Browser</p>
+<pre id="dbInfo"></pre>
+<button onclick="closeDB()">Tutup</button>
+</div>
+</div>
+
+
+<div id="userModal" class="modal">
+<div class="modal-content">
+<h3>MENU USER VAR 01</h3>
+<p><b>MARKET SOUND VAR01</b></p>
+<p>Versi: User Edition</p>
+<p>Kontak WA: 082257781667</p>
+<p>Tim Pembuat: VAR 01</p>
+<pre id="userInfo"></pre>
+<button onclick="closeUserInfo()">Tutup</button>
+</div>
+</div>
+
+<script>
+
+const ADMIN_USER="1234";
+const ADMIN_PASS="1234";
+const USER_USER="0823";
+const USER_PASS="0823";
+
+let produk=JSON.parse(localStorage.getItem("produk")||"[]");
+let logs=JSON.parse(localStorage.getItem("logs")||"[]");
+
+function save(){
+ localStorage.setItem("produk",JSON.stringify(produk));
+ localStorage.setItem("logs",JSON.stringify(logs));
+}
+
+function addLog(type){
+ const id="USR-"+Math.random().toString(36).substring(2,8).toUpperCase();
+ logs.push({id:id,waktu:new Date().toLocaleString(),type:type});
+ save();
+}
+
+
+function showAdminLogin(){
+ roleSelect.classList.add('hidden');
+ adminLogin.classList.remove('hidden');
+}
+function showUserLogin(){
+ roleSelect.classList.add('hidden');
+ userLogin.classList.remove('hidden');
+ userLogin.animate([{opacity:0,transform:'translateX(80px)'},{opacity:1,transform:'translateX(0px)'}],{duration:500});
+}
+function loginUserOnly(){
+ const u=user2.value.trim();
+ const p=pass2.value.trim();
+ if(u===USER_USER && p===USER_PASS){
+   addLog("USER");
+   loginPage.classList.add("hidden");
+   userPage.classList.remove("hidden");
+   renderUser();
+ }else{
+   alert("Username atau password salah");
+ }
+}
+
+function login(){
+ const u=user.value.trim();
+ const p=pass.value.trim();
+
+ if(u===ADMIN_USER && p===ADMIN_PASS){
+   addLog("ADMIN");
+   loginPage.classList.add("hidden");
+   adminPage.classList.remove("hidden");
+   renderAdmin();
+ }else if(u===USER_USER && p===USER_PASS){
+   addLog("USER");
+   loginPage.classList.add("hidden");
+   userPage.classList.remove("hidden");
+   renderUser();
+ }else{
+   alert("Username atau password salah");
+ }
+}
+
+function tambahProduk(){
+ produk.push({
+   nama:"Produk Baru",
+   harga:"Rp 500.000 / hari",
+   deskripsi:"Deskripsi produk",
+   foto:""
+ });
+ save();
+ renderAdmin();
+}
+
+function uploadFoto(e,i){
+ const f=e.target.files[0];
+ if(!f)return;
+ const r=new FileReader();
+ r.onload=function(x){
+   produk[i].foto=x.target.result;
+   save();
+   renderAdmin();
+ };
+ r.readAsDataURL(f);
+}
+
+function hapusProduk(i){
+ produk.splice(i,1);
+ save();
+ renderAdmin();
+}
+
+function renderAdmin(){
+ let h="";
+ produk.forEach((p,i)=>{
+ h+=`<div class="card">
+ <input value="${p.nama}" oninput="produk[${i}].nama=this.value;save()">
+ <input value="${p.harga}" oninput="produk[${i}].harga=this.value;save()">
+ <textarea oninput="produk[${i}].deskripsi=this.value;save()">${p.deskripsi}</textarea>
+ <input type="file" onchange="uploadFoto(event,${i})"><button onclick="save();alert(\'Perubahan disimpan\')">Simpan Perubahan</button>
+ ${p.foto?'<img src="'+p.foto+'">':''}
+ <button onclick="hapusProduk(${i})">Hapus Produk</button>
+ </div>`;
+ });
+ produkAdmin.innerHTML=h;
+
+ let l="";
+ logs.forEach(x=>{
+   l+=`<tr><td>${x.id}</td><td>${x.waktu}</td><td>${x.type}</td></tr>`;
+ });
+ logTable.innerHTML=l;
+}
+
+function renderUser(){
+ let h="";
+ produk.forEach(p=>{
+   const pesan=encodeURIComponent("Hai saya ingin sewa sound ini: "+p.nama);
+   h+=`<div class="card">
+   ${p.foto?'<img src="'+p.foto+'">':''}
+   <h3>${p.nama}</h3>
+   <p>${p.harga}</p>
+   <p>${p.deskripsi}</p>
+   <a href="https://wa.me/6282257781667?text=${pesan}" target="_blank">
+   <button>Sewa Sekarang</button></a>
+   </div>`;
+ });
+ produkUser.innerHTML=h||"<div class='card'>Belum ada produk</div>";
+}
+
+
+
+function openUserInfo(){
+ document.getElementById('userModal').style.display='block';
+ document.getElementById('userInfo').textContent =
+ JSON.stringify({
+   totalProduk: produk.length,
+   akses: 'Read Only',
+   editProduk: false,
+   pembuat: 'VAR 01'
+ }, null, 2);
+}
+function closeUserInfo(){
+ document.getElementById('userModal').style.display='none';
+}
+
+function openDB(){
+ document.getElementById('dbModal').style.display='block';
+ document.getElementById('dbInfo').textContent =
+ JSON.stringify({
+   totalProduk: produk.length,
+   totalLogin: logs.length,
+   pembuat: 'Tim VAR 01'
+ }, null, 2);
+}
+function closeDB(){
+ document.getElementById('dbModal').style.display='none';
+}
+function logout(){location.reload();}
+
+</script>
+</body>
+</html>
